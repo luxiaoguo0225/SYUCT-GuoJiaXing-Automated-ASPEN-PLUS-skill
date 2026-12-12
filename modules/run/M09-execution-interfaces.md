@@ -44,10 +44,82 @@
 
 ## 流程执行前的硬性调用顺序
 
-按[P00](../properties/index.md)保存并独立重开原生物性来源，生成真实当前回读快照。正式流程计算前调用check_process_gate.py确认PROCESS_READY。用户明确允许的[原生估算搭建与数值联算](../properties/index.md#native-estimate-diagnostic)按专节核对输入状态，在隔离副本用获准的接口执行。准入脚本验证证据和快照，科学适用性仍须核对。不得复制旧快照冒充当前状态。
+按[P00](../properties/index.md)保存并独立重开原生物性来源。正式流程计算用[本次模型回读](#live-property-admission)确认PROCESS_READY，准入比较应发生在实际运行会话。用户明确允许的[原生估算搭建与数值联算](../properties/index.md#native-estimate-diagnostic)按专节核对输入状态，在隔离副本用获准的接口执行。科学适用性另按P01审查。
 
-通用aspen_plus_bridge.run及build_from_input入口要求property_gate_request；历史专用案例脚本调用前同样先过此准入。用户禁止Computer Use时仅用COM/MCP/原生文件等已授权通道，不以来源回读困难为由切换GUI自动化。
+通用aspen_plus_bridge.run及build_from_input入口要求property_gate_request；历史专用案例脚本调用前同样先过此准入。按 SKILL.md 的全流程禁令，只使用已授权的 COM、MCP 或 Aspen 原生文件操作。来源回读或接口受限时，记录受阻步骤，禁止改用 Computer Use 或其他 GUI 自动化。
 
 萃取精馏的NRTL数据库枚举节点、BDBANK与CID/VAL原生记录、展开INP及保存重开路径见[C23专项第4节](../../references/extractive-distillation-workflow.md#4-com与原生文件路径)；本机V14机制不自动适用于其他方法/版本，不把字段写入成功当有效来源绑定。
 
 原生物性来源回读必须覆盖全部纯组分/二元/Henry/电解质等输入及覆盖；来源为USER、原生用户值标记或未知时不得执行依赖流程。INP导入导致来源退为USER也按失败处理，不以数值相同或setter成功豁免。
+
+<a id="binary-source-readback"></a>
+## 二元来源回读
+
+先读每张相关表的源选项及搜索顺序。原生刷新后在工作副本导出 BKP，再从独立 COM 会话重开实际准备使用的原生文件并另导出 BKP。用 [二元来源读取脚本](../../scripts/read_binary_bindings.py) 按表和原生组分方向提取字段标记。可同时比较两份导出。
+
+~~~powershell
+python "<skill>/scripts/read_binary_bindings.py" "work/saved.bkp" --reopened-bkp "work/reopened.bkp" > "work/binary-bindings.json"
+~~~
+
+脚本读取 Aspen V14 文本 BKP 的二元表，列出原生 BDBANK 顺序、CID1/CID2 和 VALUE/VAL 字段标记。根据表内来源清单识别库标签，另列空白、USER 标记及无法识别的值。复核未识别项时回到对应表和 COM 节点。原生记录边界确定后，再用确认过维度及坐标的 COM 集合回读实际系数、单位和范围。一张表没有显式记录时，结合当前方法判断是未使用、待刷新、缺值或无法取证。脚本输出属于来源证据，完整性、适用性与准入由 [P01](../properties/check.md) 核验。
+
+<a id="live-property-admission"></a>
+## 用本次打开的模型提交运行准入
+
+在模型工作副本上完成待运行输入并保存。对已保存文件用新 COM 会话采集回读，把输出 JSON 对象作为属性快照的 native_readback 字段，和 P01 其他证据一起冻结。输入身份取已打开文件的 SHA-256。
+
+~~~powershell
+python "<skill>/scripts/aspen_plus_bridge.py" --open "work/reviewed.apwz" --capture-property-readback "work/native-readback.json"
+python "<skill>/scripts/aspen_plus_bridge.py" --open "work/reviewed.apwz" --run --property-gate-request "work/process-gate-request.json"
+~~~
+
+通用 COM 桥和 build_from_input 使用同一个检查入口。Run2 前在当前 COM 会话另导出 BKP 和展开 INP，比较原生来源、带方向的参数、单位、组分、方法和其他已导出的流程输入。NRTL-1 的八字段行单列 TLOW/THIGH，其余字段保留原生顺序。只用展开 INP 核对数值。实际覆盖以 V14 导出内容为准；隐藏的默认参数、字段含义、工段物性依赖和温压组成包络仍用 COM 与工程证据核对。
+
+返回差异包含路径和新旧值。改变正式输入后先保存、重开并采集当前模型，重新绑定受影响的证据。原有适用性证据在覆盖范围仍有效时可作为新候选的依据。旧格式的评审包可作离线校验；正式入口要求补采 native_readback。流程骨架可以用原生输入或编辑后保存，不发起 Run2。
+
+<a id="run-evidence"></a>
+## 同轮运行取证
+
+对已评审、自包含的 APWZ、BKP 或 INP 工作副本，用 [运行取证脚本](../../scripts/capture_run_evidence.py) 在隔离目录、新 COM 会话中实算。外部文件路径及依赖先按项目实际布局在隔离工作目录验证。两次运行使用独立的证据输出目录。
+
+先检查计划。脚本拒绝 JSON 重名键；打开副本后、Reinit/Run2 前，按流股和设备清单检查诊断名、信号引用、容差及部分同源误配。未声明的信号应先改计划，不能靠重跑解决。预检只核名称和映射，不证明节点可读、单位正确或物性准入通过。计划顶层使用 `components`、`radfrac`、`radfrac_specs`、`signals`、下述四类检查和可选 `metadata`。
+
+~~~powershell
+python "<skill>/scripts/capture_run_evidence.py" --open "work/reviewed.apwz" --property-gate-request "work/gate.json" --plan "work/diagnostics.json" --output-dir "work/first"
+python "<skill>/scripts/capture_run_evidence.py" --open "work/reviewed.apwz" --property-gate-request "work/gate.json" --plan "work/diagnostics.json" --output-dir "work/cold" --cold-reopen
+python "<skill>/scripts/run_diagnostics.py" "work/first/run.json" "work/cold/run.json" --mode cold --plan "work/compare-signals.json"
+~~~
+
+脚本写出输入 SHA-256、物性准入、运行 ID、起止时间、流股标量、块状态、实际值和原生单位，并归档同轮 REP、Control Panel 导出和新建或变化的 HIS。对追加型日志只归档此次追加部分。RUN_RETURNED 表示求解调用返回；只有有证据的检查可通过。仅含执行轨迹、缺少明确错误汇总的 HIS 保留 UNVERIFIED，结合当前报告及 Control Panel 核边界。不同目录、新会话和重新初始化可验证保存模型的复现能力。保存文件携带的初始化数据仍按实情说明。
+
+诊断计划可用 components 指定读取组分摩尔流量，用 radfrac 列出需读负荷和回流比的塔，用 signals 把项目专用字段名映射到验证过的 COM 路径。默认信号名形如 stream.FEED.mass_flow、stream.TOP.mole_flow.BENZENE、block.T1.status。HMX_FLOW 的默认别名 enthalpy_flow_mixed 只对应 MIXED 子流股，涉及其他子流股时需独立配置。
+
+balances 中每个检查写明 boundary、unit、terms 和 tolerance。terms 把同一单位的信号映射到有符号的系数，可纳入反应生成、功和热流。以塔能量衡算为例，把进料焓流和进塔热负荷加上，扣除产品焓流，保留冷凝器负荷的原生负号。tolerance 用 absolute 和 relative，允许差额为绝对容差加上相对容差乘以两侧量的较大绝对值。冷重开比对计划直接把信号名映射到相应容差。缺节点、单位不匹配和未知日志保留为待核，不能以零代替。
+
+冷复算要求输入字节相同、运行 ID 不同、第二次确实重新初始化。比较同一信号时，两轮原生路径、单位必须一致；路径缺失或变更按 `UNVERIFIED` 处理，先查流股、相态、子流股或塔行号是否变化。数值相同不说明日志无误。
+
+<a id="offline-recheck"></a>
+## 已有运行记录的离线复核
+
+模型输入、工况和验收口径未变，且 `run.json` 已含所需原生读数时，可只重算诊断，不打开 Aspen，不改原记录。先核输入哈希、运行 ID 与目标版本。只接受 `balances`、`tower_specs`、`recycles`、`kinetics`，不允许重新映射信号。示例为单进双出的总质量衡算，名称、单位及容差仅演示格式，须按实际边界和已冻结要求填写。
+
+~~~json
+{
+  "balances": {
+    "total_mass": {
+      "boundary": "FEED -> TOP + BOT",
+      "unit": "kg/hr",
+      "terms": {"stream.FEED.mass_flow": 1, "stream.TOP.mass_flow": -1, "stream.BOT.mass_flow": -1},
+      "tolerance": {"absolute": 0, "relative": 0}
+    }
+  }
+}
+~~~
+
+~~~powershell
+python "<skill>/scripts/run_diagnostics.py" "work/first/run.json" --mode recheck --plan "work/checks.json"
+~~~
+
+`recheck` 和 `cold` 分列 `numerical_status`（计划内数值检查）、`evidence`（同轮 HIS 和已记录的实际模型准入）及综合 `status`。明确失败优先于缺证据。`run_diagnostics.py` 退出码：`0` 本次诊断通过、`1` 失败或待核（读 JSON 区分）、`2` 参数或输入不可用。`capture_run_evidence.py` 的 `0` 仍仅代表调用返回。
+
+离线脚本不验证归档文件真伪，不重新执行物性准入，不替代 Control Panel、完整 O02 或独立冷复算。缺原生读数时列出缺项；只有获准实算且完成准入，才补采新一轮证据，不能把不同轮的读数拼到一起。

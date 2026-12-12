@@ -4,6 +4,7 @@ Does not run Aspen or infer scientific validity from file identity.
 Exit 0: PROCESS_READY; exit 2: return to the independent property track.
 """
 import argparse
+from itertools import islice
 import json
 from pathlib import Path
 from check_delivery import STAGE_CHECKS, digest, evaluate
@@ -11,6 +12,60 @@ from check_delivery import STAGE_CHECKS, digest, evaluate
 
 def load(path):
     return json.loads(Path(path).read_text(encoding='utf-8-sig'))
+
+
+def parameter_identity(record):
+    pair = record.get('pair')
+    if pair is None and 'i' in record and 'j' in record:
+        pair = [record['i'], record['j']]
+    if not isinstance(pair, list) or len(pair) != 2:
+        return None
+    table = record.get('table') or record.get('parameter') or 'binary'
+    return f'{table}[{pair[0]} -> {pair[1]}]'
+
+
+def differences(before, after, path=''):
+    """Yield changed paths, including stable table/pair addresses where available."""
+    if before == after:
+        return
+    if isinstance(before, dict) and isinstance(after, dict):
+        for key in sorted(before.keys() | after.keys()):
+            field = f'{path}.{key}' if path else key
+            if key not in before:
+                yield {'path': field, 'change': 'added', 'current': after[key]}
+            elif key not in after:
+                yield {'path': field, 'change': 'removed', 'reviewed': before[key]}
+            else:
+                yield from differences(before[key], after[key], field)
+        return
+    if isinstance(before, list) and isinstance(after, list) and path.endswith('parameters'):
+        labels = [parameter_identity(item) for item in before + after if isinstance(item, dict)]
+        if len(labels) == len(before) + len(after) and all(labels):
+            left = dict(zip(labels[:len(before)], before))
+            right = dict(zip(labels[len(before):], after))
+            if len(left) == len(before) and len(right) == len(after):
+                yield from differences(left, right, path)
+                if left == right:
+                    yield {'path': path, 'change': 'reordered', 'reviewed': list(left), 'current': list(right)}
+                return
+    yield {'path': path, 'change': 'changed', 'reviewed': before, 'current': after}
+
+
+def difference_report(before, after, path='', *, scope=None):
+    changes = list(islice(differences(before, after, path), 26))
+    if isinstance(scope, dict):
+        dependencies = scope.get('binary_table_blocks', {})
+        if isinstance(dependencies, dict):
+            for change in changes:
+                parts = change['path'].split('.')
+                for index, part in enumerate(parts[:-1]):
+                    if part in ('parameters', 'expanded_parameters', 'native_binary_tables'):
+                        table = parts[index + 1].split('[', 1)[0]
+                        blocks = dependencies.get(table)
+                        if isinstance(blocks, list) and blocks:
+                            change['affected_blocks'] = blocks
+                        break
+    return {'differences': changes[:25], 'additional_differences': len(changes) > 25}
 
 
 def database_source(value, label):
@@ -23,8 +78,7 @@ def database_source(value, label):
     return source
 
 
-def snapshot(path):
-    data = load(path)
+def validate_snapshot(data):
     if not isinstance(data, dict):
         raise ValueError('Property snapshot must be an object')
     for key in ('components', 'methods', 'scope'):
@@ -70,7 +124,7 @@ def snapshot(path):
     return data
 
 
-def evaluate_gate(request):
+def evaluate_gate(request, *, opened_input_sha256=None, readback=None):
     try:
         contract = load(request['property_contract'])
         candidate = load(request['property_candidate'])
@@ -89,19 +143,42 @@ def evaluate_gate(request):
             if not any(Path(r['path']).resolve() == frozen_path.resolve() and
                        r['sha256'] == frozen['sha256'] for r in refs):
                 raise ValueError('Property snapshot is not bound to check: ' + key)
-        current_path = Path(request['current_property_snapshot'])
-        if current_path.resolve() == frozen_path.resolve():
-            raise ValueError('Current readback must be a separate snapshot file')
-        if snapshot(frozen_path) != snapshot(current_path):
-            raise ValueError('Current property settings or scope differ; return to P00 and recheck')
+        reviewed = validate_snapshot(load(frozen_path))
+        file_readback = {}
+        if readback is None or 'current_property_snapshot' in request:
+            current_path = Path(request['current_property_snapshot'])
+            if current_path.resolve() == frozen_path.resolve():
+                raise ValueError('Current readback must be a separate snapshot file')
+            actual = load(current_path)
+            if reviewed != actual:
+                return {'next_state': 'PROPERTIES', 'process_run_allowed': False,
+                        'reason': 'Current property settings or scope differ; return to P00 and recheck',
+                        **difference_report(reviewed, actual, scope=reviewed['scope'])}
+            validate_snapshot(actual)
+            file_readback = {'current_snapshot_path': str(current_path), 'current_snapshot_sha256': digest(current_path)}
+        reviewed_input_hash = candidate['current_input']['sha256']
+        if readback is not None:
+            native = reviewed.get('native_readback')
+            if not isinstance(native, dict) or native.get('input_sha256') != reviewed_input_hash:
+                raise ValueError('Capture native readback from the reviewed model and bind it to P01 before Run2')
+            observed = {'input_sha256': opened_input_sha256, 'state': readback()}
+            if native != observed:
+                return {'next_state': 'PROPERTIES', 'process_run_allowed': False,
+                        'reason': 'The opened Aspen model differs from reviewed native readback',
+                        **difference_report(native, observed, 'native_readback', scope=reviewed['scope'])}
+            for table, values in observed['state']['native_binary_tables'].items():
+                for pair, fields in values['records'].items():
+                    for field, marker in fields.items():
+                        if marker['kind'] == 'user':
+                            raise ValueError(f'USER binary input in opened model: {table} {pair} {field}')
         return {'next_state': 'PROCESS_READY', 'process_run_allowed': True,
                 'task_id': contract['task_id'], 'property_iteration_id': candidate['iteration_id'],
-                'property_input_sha256': candidate['current_input']['sha256'],
+                'property_input_sha256': reviewed_input_hash,
                 'property_contract_sha256': digest(request['property_contract']),
                 'property_candidate_sha256': digest(request['property_candidate']),
                 'property_snapshot_sha256': frozen['sha256'],
-                'current_snapshot_path': str(current_path),
-                'current_snapshot_sha256': digest(current_path),
+                **file_readback,
+                'live_model_checked': readback is not None,
                 'scope': 'Current declared property evidence and snapshot only; not engineering certification'}
     except (KeyError, TypeError, ValueError, OSError, AttributeError) as exc:
         return {'next_state': 'PROPERTIES', 'process_run_allowed': False, 'reason': str(exc)}

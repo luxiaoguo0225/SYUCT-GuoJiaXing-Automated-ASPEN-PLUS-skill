@@ -201,12 +201,18 @@ python -m pip install -r "$env:USERPROFILE\.codex\skills\aspen-plus-automation\r
 | 工具 | 用途 |
 |---|---|
 | [aspen_plus_bridge.py](scripts/aspen_plus_bridge.py) | COM打开、读写、运行与另存 |
+| [read_binary_bindings.py](scripts/read_binary_bindings.py) | 读取文本 BKP 中的二元参数来源标记，区分数据库绑定和用户值 |
+| [capture_property_readback.py](scripts/capture_property_readback.py) · [check_process_gate.py](scripts/check_process_gate.py) | 正式运行前核对已评审输入和本次打开模型的物性回读 |
+| [capture_run_evidence.py](scripts/capture_run_evidence.py) | 求解前预检诊断计划，按运行 ID 归档流股、设备、日志和报告 |
+| [run_diagnostics.py](scripts/run_diagnostics.py) | 离线复核衡算、塔规格、循环和动力学，或比较冷复算和塔器扰动点 |
 | [build_from_input.py](scripts/build_from_input.py) | 从输入文件执行并导出模型/报告 |
 | [history_check.py](scripts/history_check.py) | 识别日志编码、消息与完成证据 |
 | [check_delivery.py](scripts/check_delivery.py) | 核对冻结合同与候选证据，返回运行或交付状态 |
 | [validate_modular_skill.py](scripts/validate_modular_skill.py) | 核模块关系、资料归属、真实链接与Python语法 |
 
-这些检查在技能工作流中执行；直接调用独立脚本时，也应显式准备对应合同、输入身份和原始证据。各脚本参数见`--help`。
+已有同轮 `run.json` 时，按[离线复核示例](modules/run/M09-execution-interfaces.md#offline-recheck)准备检查计划，用 `--mode recheck` 重算诊断，无需启动 Aspen。需要验证独立复现时，按[同轮运行取证](modules/run/M09-execution-interfaces.md#run-evidence)使用同一输入和两个独立会话，再用 `--mode cold` 比较。数值一致不能替代日志、物性准入或最终验收。
+
+命令行入口的参数见 `--help`。`run_diagnostics.py` 退出码为 0（本次诊断通过）、1（失败或待核，查看 JSON）、2（参数或输入不可用）。
 
 ## 9. 本地验证与GitHub CI
 

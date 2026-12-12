@@ -12,7 +12,7 @@
 
 **原理层（先读）**：[textbook-heat-and-energy.md](../../references/textbook-heat-and-energy.md) 的 M05-K01–K15。落地细节按需查 `heat-carrier-and-salt-properties.md、equipment-hydraulics-and-rating.md`。
 
-**教材消化判断**：[R20–R23：设计/校核、温位、多效及内部夹紧](../../references/sun-lanyi-case-derived-reasoning.md#m05)。
+**教材消化判断**：[R20–R23、R47–R48：温位与面积、夹点数据、换热改造及蒸汽母管](../../references/sun-lanyi-case-derived-reasoning.md#m05)。
 
 **专项判断**：换热设计模式与固定设备校核、热电比较边界见[保密项目通用经验](../../references/kinetics-recycle-and-delivery-reasoning.md#m05)。
 

@@ -1511,6 +1511,31 @@
       ],
       "role": "process_admission"
     },
+    "scripts/read_binary_bindings.py": {
+      "owner": "M09",
+      "shared_with": ["P00", "P01"],
+      "role": "tool"
+    },
+    "scripts/capture_property_readback.py": {
+      "owner": "M09",
+      "shared_with": ["P00", "P01", "R00"],
+      "role": "tool"
+    },
+    "scripts/capture_run_evidence.py": {
+      "owner": "M09",
+      "shared_with": ["R00", "M02", "M08", "O02"],
+      "role": "tool"
+    },
+    "scripts/run_diagnostics.py": {
+      "owner": "O02",
+      "shared_with": ["M02", "M03", "M08", "M09"],
+      "role": "tool"
+    },
+    "scripts/tests/test_run_diagnostics.py": {
+      "owner": "O02",
+      "shared_with": ["M02", "M03", "M08", "M09"],
+      "role": "test"
+    },
     "scripts/tests/test_process_gate.py": {
       "owner": "P00",
       "shared_with": [

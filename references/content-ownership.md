@@ -142,6 +142,11 @@ I01→P00独立物性输入/P01/当前快照准入→R00/M01–M15→O01/O02；�
 | [modules/properties/index.md](../modules/properties/index.md) | P00 | I01, R00, M01, M09, M15, O02 | preflight |
 | [modules/properties/check.md](../modules/properties/check.md) | P00 | R00, M01, M09, M15, O02 | stage_check |
 | [scripts/check_process_gate.py](../scripts/check_process_gate.py) | P00 | R00, M09, O02 | process_admission |
+| [scripts/read_binary_bindings.py](../scripts/read_binary_bindings.py) | M09 | P00, P01 | tool |
+| [scripts/capture_property_readback.py](../scripts/capture_property_readback.py) | M09 | P00, P01, R00 | tool |
+| [scripts/capture_run_evidence.py](../scripts/capture_run_evidence.py) | M09 | R00, M02, M08, O02 | tool |
+| [scripts/run_diagnostics.py](../scripts/run_diagnostics.py) | O02 | M02, M03, M08, M09 | tool |
+| [scripts/tests/test_run_diagnostics.py](../scripts/tests/test_run_diagnostics.py) | O02 | M02, M03, M08, M09 | test |
 | [scripts/tests/test_process_gate.py](../scripts/tests/test_process_gate.py) | P00 | R00, M09, O02 | test |
 | [references/extractive-distillation-workflow.md](../references/extractive-distillation-workflow.md) | M02 | P00, M01, M05, M07, M08, M09, M15, O02 | principle_case_method |
 | [modules/run/diagnostics/extractive-distillation-fixes.md](../modules/run/diagnostics/extractive-distillation-fixes.md) | M15 | P00, M01, M02, M05, M08, M09, O02 | diagnostic_case |

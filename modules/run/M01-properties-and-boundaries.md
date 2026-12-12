@@ -12,7 +12,7 @@
 
 **原理层（先读）**：[textbook-properties-and-boundaries.md](../../references/textbook-properties-and-boundaries.md) 的 M01-K01–K10。落地细节按需查 `engineering-modeling-basics.md、aspen-plus-textbook-guide.md、general-modeling-mechanics.md`。
 
-**教材消化判断**：[R01–R04：比较基准、物性证据、相数及回归](../../references/sun-lanyi-case-derived-reasoning.md#m01)。
+**教材消化判断**：[R01–R04、R43：比较基准、物性证据、相数、回归与物性报告](../../references/sun-lanyi-case-derived-reasoning.md#m01)。
 
 **专项判断**：原料标准、产品质量与工业外推边界见[保密项目通用经验](../../references/kinetics-recycle-and-delivery-reasoning.md#m01)。
 
@@ -36,7 +36,7 @@
 
 ## 独立物性轨道的工程支持
 
-物性输入由[P00](../properties/index.md)统一组织，在流程模拟之前运行。本模块负责边界、所需记录和来源合理性的工程判断；M09实现原生输入/保存重开。全局方法按[P00选型规则](../properties/index.md#method-selection-and-binary-gate)选一套适用方案。重点核实际必需二元记录的来源和完整性，有缺项或不适用再比较来源；[P01](../properties/check.md)及当前快照准入通过后才向R00交接。失败留在P00，经本模块/M09/M15修复，不能搭完流程再补查。
+物性输入由[P00](../properties/index.md)统一组织，在流程模拟之前运行。本模块负责边界、所需记录和来源合理性的工程判断，M09实现原生输入和保存重开。全局方法按[P00选型规则](../properties/index.md#method-selection-and-binary-gate)选一套适用方案。重点核实际必需二元记录的来源和完整性，有缺项或不适用时按[受阻处理](../properties/index.md#property-blocker-recovery)补读、换源或重新选型，同时推进不受影响的建模工作。按实际计算范围通过[P01](../properties/check.md)及当前快照准入后向R00交接。
 
 萃取精馏的实验数据路径、全体系包络及逐体系择源见[C23专项](../../references/extractive-distillation-workflow.md#3-p00完整体系选源及验证)，同时回读M01-K04–K07；非零、较宽库温区或实测区拟合通过均不能单独放行高温循环。
 

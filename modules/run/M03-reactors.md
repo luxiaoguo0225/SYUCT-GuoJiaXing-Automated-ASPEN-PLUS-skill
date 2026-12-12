@@ -12,7 +12,7 @@
 
 **原理层（先读）**：[textbook-reaction-engineering.md](../../references/textbook-reaction-engineering.md) 的 M03-K01–K17。落地细节按需查 `kinetic-reactor-input-workflow-320-322.md、general-modeling-mechanics.md、input-file-and-rstoic.md`。
 
-**教材消化判断**：[R12–R17：实际反应类型、速率单位、热路径及用户实现](../../references/sun-lanyi-case-derived-reasoning.md#m03)。
+**教材消化判断**：[R12–R17、R46：反应类型、速率单位、热路径、用户实现和批次基准](../../references/sun-lanyi-case-derived-reasoning.md#m03)。
 
 **专项判断**：固定配比的参数可辨识性、循环净反应指标和独立积分的验证边界见[保密项目通用经验](../../references/kinetics-recycle-and-delivery-reasoning.md#m03)。
 

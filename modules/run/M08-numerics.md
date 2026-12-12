@@ -12,7 +12,7 @@
 
 **原理层（先读）**：[textbook-numerics-economics-and-custom-models.md](../../references/textbook-numerics-economics-and-custom-models.md) 的 M08-K01–K07。落地细节按需查 `run-verification-and-reconcile.md、aspen-input-completeness-and-delivery-lessons.md、calculator-flowsheeting-options.md`。
 
-**教材消化判断**：[R28–R32：有效规格、变量所有权、残差与可辨识性](../../references/sun-lanyi-case-derived-reasoning.md#m08)。
+**教材消化判断**：[R28–R32、R50–R51：规格、变量归属、残差、分层诊断与物理约束](../../references/sun-lanyi-case-derived-reasoning.md#m08)。
 
 **专项判断**：灵敏度比较时的控制约束、最终日志身份与失败点处理见[保密项目通用经验](../../references/kinetics-recycle-and-delivery-reasoning.md#m08)。
 
@@ -27,6 +27,11 @@
 **输出与接口**：自由度/残差、相正确初值、有效候选、诊断与最终验收、独立新开及哈希。服务所有工艺章节，不能以数值收敛代替物理可行。
 
 塔内纯度和回收率的操纵量在溶剂闭环中耦合时，先确认单塔可达性及独立变量。可把其中一项建成流程级原生 Design Spec，让循环先收敛，再调节具有实际物理作用的变量。验证计算顺序、实际活动状态和目标残差。 流程级 Design Spec 的目标值和 Vary 上下限同样按[M02录入及回读规则](M02-distillation.md#tower-design-specs)检查。见[双规范分层案例](diagnostics/acrylonitrile-recovery-revision-lessons.md#case)。
+
+<a id="tear-numerical-diagnostics"></a>
+## 循环撕裂的数值诊断
+
+[运行取证](M09-execution-interfaces.md#run-evidence)会解析 V14 REP 的 FINAL VALUES 段，按原生 ERR/TOL 的绝对值排序，保留回路、流股、子流股、组分与单位。显示值减 PREV VALUE 只报告报表精度下的迭代变化。取到同轮同一映射的 X 与 G(X) 时，用 recycles 计划指定 loop 和 tears，各行给出 name、guess、returned、unit 和 tolerance，按返回值减猜测值算有符号残差。缺行或错单位按项目保留。再以相同运行的边界衡算查关键杂质的净来源、去向和累积。
 
 ## 与其他模块贯通
 

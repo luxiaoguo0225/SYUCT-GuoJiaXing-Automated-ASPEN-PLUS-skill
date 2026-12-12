@@ -12,7 +12,7 @@
 
 **原理层（先读）**：[textbook-numerics-economics-and-custom-models.md](../../references/textbook-numerics-economics-and-custom-models.md) 的 M14-K01–K06。落地细节按需查 `general-verification-methods.md`。
 
-**教材消化判断**：[R42：目标函数和优化结论的口径](../../references/sun-lanyi-case-derived-reasoning.md#m14)。
+**教材消化判断**：[R42、R52：目标函数、独立变量、可行域和离散复算](../../references/sun-lanyi-case-derived-reasoning.md#m14)。
 
 **专项判断**：部分可变费用、情景分析与完整经济结论的边界见[保密项目通用经验](../../references/kinetics-recycle-and-delivery-reasoning.md#m14)。
 

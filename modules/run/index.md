@@ -51,7 +51,7 @@
 
 ## 物性轨道与执行准入
 
-正式流程搭建和计算前完成[P00](../properties/index.md)。每次正式运行前，M09重新导出当前有效物性/范围子快照并调用check_process_gate.py。只有PROCESS_READY允许进入正式R00，将准入报告绑定本轮输入/run_id。旧案例脚本同样执行准入。
+每次正式流程计算前完成[P00](../properties/index.md)。由M09对[实际打开的模型现场回读](M09-execution-interfaces.md#live-property-admission)，通过PROCESS_READY后执行正式R00，将准入报告绑定本轮输入/run_id。历史脚本也须对其实际打开模型执行等效检查。整厂物性受阻时，按[受阻处理](../properties/index.md#property-blocker-recovery)先搭未运行的流程骨架，已具备独立准入证据的工段可以先实算。
 
 组分、来源、参数、方法、相数或温压/组成包络改变，停止正式依赖计算，退回P00修复和P01重验，清除或明确废弃受影响旧结果。P01未通过时，用户明确授权的[原生估算数值联算](../properties/index.md#native-estimate-diagnostic)只在P00诊断范围执行，保留物性失败状态。
 

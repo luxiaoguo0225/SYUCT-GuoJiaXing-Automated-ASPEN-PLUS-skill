@@ -249,7 +249,7 @@ DSTWU 在 `PLOT=YES`、`OPT-NTRR=RR` 时给出 `NSTAGE–RR` 表。把该表粘�
 NxRR = NSTAGE * RR
 ```
 
-以 `NSTAGE` 为横轴、`NxRR` 为纵轴作图，曲线最低点对应的 NSTAGE 就是简洁塔法推荐的合理理论板数；从同一行读取对应的 RR 和 DSTWU 给出的进料板位置。
+以 `NSTAGE` 为横轴、`NxRR` 为纵轴作图，曲线最低点对应的 NSTAGE 就是简洁塔法推荐的合理理论板数；从同一行读取对应的 RR，再在选定总级数或回流比下回读 DSTWU 的进料级。若选中点与当前运行点不同，按该点重算后读取进料级。
 
 原因：
 

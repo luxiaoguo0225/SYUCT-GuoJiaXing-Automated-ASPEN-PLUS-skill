@@ -1,6 +1,6 @@
 # P01 物性前置轨道检查
 
-所属：[P00独立物性轨道](index.md)，位于流程模拟之前；[O02](../output/check.md)只回查其有效性，不代替前置执行。触发：录入或改变组分、纯组分库、物性方法、二元参数/数据源、Henry/电解质设置后立即调用；在搭塔、动力学单元测试或使用这些物性结果前完成。温压/组成包络、相数或溶剂改变也必须重验受影响部分。最终O02不能替代此关口。
+所属：[P00独立物性轨道](index.md)，位于流程模拟之前。录入或改变组分、纯组分库、物性方法、二元参数/数据源、Henry/电解质设置后调用，在塔器计算、动力学单元测试及使用物性结果前完成。[未运行的流程骨架与独立工段](index.md#property-blocker-recovery)按各自边界推进。温压/组成包络、相数或溶剂改变也须重验受影响部分，[O02](../output/check.md)回查当前证据。
 
 ## 交接输入
 
@@ -30,7 +30,7 @@
 
 在本会话中按[阶段格式](../shared/validation-stages.md)生成validation_stage=properties的合同与证据，五项均为必需review且不能NOT_APPLICABLE。PROP-SOURCES须包含“全部可用源先启用”的回读及最终命中；PROP-APPLICABILITY须有实际必需二元对及其记录的适用性审计。确需换源时给出候选比较，已有适用的完整记录直接核验。PROP-PHYSICAL 的通过范围按当前用途写清，独立实测是否验证、验证到何种工况另记。阶段候选的property_snapshot及五项证据绑定要求见P00。逐项记录审计、零值、换源候选及未解决项，运行check_delivery.py。全部通过仅CONTINUE，失败或缺证据返回P00（PROPERTIES）。已明确授权的[原生估算搭建与数值联算](index.md#native-estimate-diagnostic)按P00单列，保留正式物性验收结果。无需新agent、身份声明或隔离记忆。
 
-最终O02核对当前物性子快照及范围仍与阶段报告一致；变更使旧证据失效，不能改哈希标签沿用。
+退回P00时，具体记录首个待补证据或已经确认的工况冲突，按[受阻处理](index.md#property-blocker-recovery)行动。最终O02核对当前物性子快照及范围仍与阶段报告一致；变更使旧证据失效，不能改哈希标签沿用。
 
 原理：[物性、来源与参数回归](../../references/textbook-properties-and-boundaries.md)、[相图前置](../../references/phase-diagram-before-distillation.md)、[模型与能量诚信](../../references/convergence-separation-and-energy-integrity.md)。原理/案例资料仍保留原证据等级。
 

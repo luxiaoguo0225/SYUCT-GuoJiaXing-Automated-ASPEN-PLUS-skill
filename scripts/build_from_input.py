@@ -5,26 +5,12 @@ from __future__ import annotations
 import argparse
 import os
 
-import win32com.client
-from check_process_gate import evaluate_gate, load
+from aspen_plus_bridge import AspenPlus
 
 
 def read(apwn, path):
     node = apwn.Tree.FindNode(path)
     return node.Value, node.UnitString
-
-
-def list_streams(apwn):
-    node = apwn.Tree.FindNode("\\Data\\Streams")
-    names = []
-    for i in range(1, node.Elements.Count + 1):
-        try:
-            name = node.Elements.Item(i).Name
-        except Exception:
-            continue
-        if name:
-            names.append(name)
-    return names
 
 
 def main():
@@ -35,17 +21,15 @@ def main():
     parser.add_argument("--report", metavar="PATH", help="export .rep report")
     args = parser.parse_args()
 
-    apwn = win32com.client.Dispatch("Apwn.Document")
+    aspen = AspenPlus()
     try:
-        apwn.InitFromFile2(os.path.abspath(args.inp), True)
+        aspen.open(args.inp)
         print("Opened:", args.inp)
-        gate = evaluate_gate(load(args.property_gate_request))
-        if not gate['process_run_allowed']:
-            raise ValueError('Return to P00 before process Run2: ' + str(gate))
-        apwn.Run2(False)
+        aspen.run(property_gate_request=args.property_gate_request)
+        apwn = aspen.app
         print("Run2 OK")
 
-        for stream in list_streams(apwn):
+        for stream in aspen.list_streams():
             print(f"\nStream {stream}")
             for var in ("RES_TEMP", "RES_PRES", "RES_MOLEFLOW", "RES_MASSFLOW"):
                 try:
@@ -61,10 +45,7 @@ def main():
             apwn.SaveAs2(os.path.abspath(args.save), True)
             print("Case:", os.path.abspath(args.save))
     finally:
-        try:
-            apwn.Quit()
-        except Exception:
-            pass
+        aspen.close()
 
 
 if __name__ == "__main__":

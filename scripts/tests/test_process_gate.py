@@ -8,6 +8,7 @@ from unittest.mock import Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from check_delivery import STAGE_CHECKS, contract_digest, digest
 from check_process_gate import evaluate_gate
+from capture_property_readback import expanded_readback
 from aspen_plus_bridge import AspenPlus
 import test_delivery_loop as fixtures
 
@@ -74,10 +75,16 @@ class ProcessGate(unittest.TestCase):
         self.assertFalse(self.verdict()['process_run_allowed'])
 
     def test_changed_source_blocks_old_approval(self):
+        self.settings['parameters'][0]['table']='NRTL-1'
+        self.settings['scope']['binary_table_blocks']={'NRTL-1':['T1']}
+        self.refresh_snapshots()
         changed=copy.deepcopy(self.settings)
         changed['parameters'][0]['source']='different bank'
         self.current.write_text(json.dumps(changed))
-        self.assertFalse(self.verdict()['process_run_allowed'])
+        result=self.verdict()
+        self.assertFalse(result['process_run_allowed'])
+        self.assertEqual(result['differences'][0]['path'],'parameters.NRTL-1[A -> B].source')
+        self.assertEqual(result['differences'][0]['affected_blocks'],['T1'])
 
     def test_expanded_temperature_envelope_requires_recheck(self):
         changed=copy.deepcopy(self.settings)
@@ -193,7 +200,14 @@ class ProcessGate(unittest.TestCase):
     def bridge(self):
         bridge=AspenPlus.__new__(AspenPlus)
         bridge.app=Mock()
+        bridge.open(self.f.source)
         return bridge
+
+    def bind_native_readback(self, bridge, state):
+        self.settings['native_readback']={'input_sha256':digest(self.f.source),'state':state}
+        bridge.readback=Mock(return_value=copy.deepcopy(state))
+        self.refresh_snapshots()
+        self.save()
 
     def test_bridge_refuses_run2_without_property_admission(self):
         bridge=self.bridge()
@@ -209,8 +223,77 @@ class ProcessGate(unittest.TestCase):
 
     def test_bridge_only_calls_run2_after_current_pass(self):
         bridge=self.bridge()
+        self.bind_native_readback(bridge, {'native_binary_tables':{}, 'input_sections':{'PROPERTIES IDEAL':[[]]}})
         bridge.run(property_gate_request=self.request_path)
+        self.assertTrue(bridge.last_property_gate['live_model_checked'])
         bridge.app.Run2.assert_called_once_with(False)
 
+    def test_live_capture_can_supply_current_readback_without_json_copy(self):
+        bridge=self.bridge()
+        self.bind_native_readback(bridge, {'native_binary_tables':{}})
+        self.request.pop('current_property_snapshot')
+        self.save()
+        bridge.run(property_gate_request=self.request_path)
+        self.assertTrue(bridge.last_property_gate['live_model_checked'])
+        self.assertNotIn('current_snapshot_path', bridge.last_property_gate)
+        bridge.app.Run2.assert_called_once_with(False)
+
+    def test_old_review_without_native_capture_cannot_start_live_run(self):
+        bridge=self.bridge()
+        with self.assertRaisesRegex(ValueError, 'Capture native readback'):
+            bridge.run(property_gate_request=self.request_path)
+        bridge.app.Run2.assert_not_called()
+
+    def test_live_coefficient_change_returns_table_pair_and_field(self):
+        bridge=self.bridge()
+        state={'native_binary_tables':{}, 'expanded_parameters':{'NRTL-1':{'records':{'A -> B':{'THIGH':'120'}}}}}
+        self.bind_native_readback(bridge, state)
+        bridge.readback.return_value['expanded_parameters']['NRTL-1']['records']['A -> B']['THIGH']='150'
+        with self.assertRaises(ValueError):
+            bridge.run(property_gate_request=self.request_path)
+        bridge.app.Run2.assert_not_called()
+        self.assertEqual(bridge.last_property_gate['differences'][0]['path'],
+                         'native_readback.state.expanded_parameters.NRTL-1.records.A -> B.THIGH')
+
+    def test_live_case_with_different_bytes_cannot_use_old_review(self):
+        bridge=self.bridge()
+        self.bind_native_readback(bridge, {'native_binary_tables':{}})
+        other=self.f.root/'other.inp'
+        other.write_text('unreviewed input')
+        bridge.open(other)
+        with self.assertRaisesRegex(ValueError, 'native_readback.input_sha256'):
+            bridge.run(property_gate_request=self.request_path)
+        bridge.app.Run2.assert_not_called()
+
+    def test_live_user_marker_rejected_even_if_the_bound_snapshot_matches(self):
+        bridge=self.bridge()
+        self.bind_native_readback(bridge, {
+            'native_binary_tables':{'NRTL-1':{'records':{'NRTL[A -> B]':{'VAL1':{'kind':'user'}}}}}
+        })
+        with self.assertRaisesRegex(ValueError, 'USER binary input'):
+            bridge.run(property_gate_request=self.request_path)
+        bridge.app.Run2.assert_not_called()
+
+    def test_pending_com_edit_requires_save_and_reopen(self):
+        bridge=self.bridge()
+        self.bind_native_readback(bridge, {'native_binary_tables':{}})
+        bridge.set(r'\Data\Blocks\T1\Input\TEMP', 42)
+        with self.assertRaisesRegex(ValueError, 'Save and reopen'):
+            bridge.run(property_gate_request=self.request_path)
+        bridge.app.Run2.assert_not_called()
+
+    def test_expanded_input_tracks_direction_units_range_and_local_block_input(self):
+        text=("; Date and path from export\nCOMPONENTS\n    A A / B B\nPROPERTIES NRTL\n"
+              "PROP-DATA NRTL-1\n    IN-UNITS SI TEMPERATURE=F\n    PROP-LIST NRTL\n"
+              "    BPVAL A B 0 1 .3 0 0 0 &\n        59 249\n"
+              "    BPVAL B A 0 2 .3 0 0 0 59 249\n"
+              "BLOCK T1 RADFRAC\n    PARAM OPS=LOCAL\n")
+        result=expanded_readback(text.replace('\n','\r\n'))
+        table=result['expanded_parameters']['NRTL-1']
+        self.assertEqual(table['records']['A -> B']['field_2'], '1')
+        self.assertEqual(table['records']['B -> A']['field_2'], '2')
+        self.assertEqual(table['records']['A -> B']['THIGH'], '249')
+        self.assertIn('IN-UNITS SI TEMPERATURE=F', table['table_input'])
+        self.assertEqual(result['input_sections']['BLOCK T1 RADFRAC'], [['PARAM OPS=LOCAL']])
 
 if __name__=='__main__':unittest.main()

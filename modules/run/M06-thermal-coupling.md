@@ -12,7 +12,7 @@
 
 **原理层（先读）**：[textbook-distillation-and-towers.md](../../references/textbook-distillation-and-towers.md) 的 M06-K01–K02，并读[传热与能源](../../references/textbook-heat-and-energy.md)的M06-K03。落地细节按需查 `general-verification-methods.md、heat-carrier-and-salt-properties.md`。
 
-**教材消化判断**：[R24–R26：同产品基准、四股耦合及逐板传热闭合](../../references/sun-lanyi-case-derived-reasoning.md#m06)。
+**教材消化判断**：[R24–R26、R49：同产品基准、逐级传热闭合及塔系余热分配](../../references/sun-lanyi-case-derived-reasoning.md#m06)。
 
 **专项判断**：串联/并联的物料拓扑、双效与MVR的独立热量贡献及同边界比较见[收敛、分离模型与节能验证](../../references/convergence-separation-and-energy-integrity.md)第5–6节。
 

@@ -45,5 +45,7 @@ def his_verdict(data):
         if re.search(r'^\s*\*+\s*(?:SEVERE\s+|TERMINAL\s+)?(?:ERROR|WARNING)\b|\b(?:ERROR|WARNING)\s+WHILE\s+EXECUTING\b|^\s*SEVERE ERROR\s*$',line,re.I): continue
         unclassified.append(line.strip())
     if status=='PASS' and unclassified: status='UNVERIFIED'
-    trace=bool(re.search(r'SIMULATION CALCULATIONS BEGIN',text,re.I) and re.search(r'GENERATING RESULTS FOR UOS BLOCK',text,re.I))
+    trace=bool(re.search(r'SIMULATION CALCULATIONS BEGIN',text,re.I) and
+               re.search(r'GENERATING RESULTS FOR UOS BLOCK|^[ \t]*UOS BLOCK\s+\S+\s+MODEL:',
+                         text,re.I|re.M))
     return {'status':status,**counts,'encoding':encoding,'summary_count':len(summaries),'clean_marker':clean,'message_counts':messages,'unclassified_message_lines':unclassified,'calculation_trace':trace}
